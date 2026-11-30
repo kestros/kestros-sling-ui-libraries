@@ -53,6 +53,13 @@ public class UiLibraryMinificationServiceHealthCheckTest {
   }
 
   @Test
+  public void testRegisteredAsComponentBindsTheService() {
+    context.registerInjectActivateService(healthCheck);
+
+    assertEquals(service, healthCheck.getManagedService());
+  }
+
+  @Test
   public void testGetServiceName() {
     assertEquals("UI Library Minification Service", healthCheck.getServiceName());
   }

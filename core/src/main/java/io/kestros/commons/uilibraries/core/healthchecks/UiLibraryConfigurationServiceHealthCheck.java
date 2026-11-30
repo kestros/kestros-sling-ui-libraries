@@ -33,6 +33,8 @@ import org.osgi.service.component.annotations.ReferencePolicyOption;
  * Health Check for {@link UiLibraryConfigurationService}.
  */
 @SuppressFBWarnings({"RI_REDUNDANT_INTERFACES", "IMC_IMMATURE_CLASS_NO_TOSTRING"})
+// Not registered: nothing implements UiLibraryConfigurationService, so this check would report
+// CRITICAL forever (#1356). Register it again when a service implementation exists.
 //@Component
 //@HealthCheckService(name = "UI Library Configuration Service Health Check",
 //                    tags = {"kestros", "ui-libraries"})
