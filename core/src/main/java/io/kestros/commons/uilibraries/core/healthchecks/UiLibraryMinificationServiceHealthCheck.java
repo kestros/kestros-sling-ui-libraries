@@ -25,13 +25,7 @@ import io.kestros.commons.osgiserviceutils.services.ManagedService;
 import io.kestros.commons.uilibraries.api.services.UiLibraryMinificationService;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import org.apache.felix.hc.annotation.Async;
-import org.apache.felix.hc.annotation.HealthCheckMBean;
-import org.apache.felix.hc.annotation.HealthCheckService;
-import org.apache.felix.hc.annotation.ResultTTL;
-import org.apache.felix.hc.annotation.Sticky;
 import org.apache.felix.hc.api.HealthCheck;
-import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 import org.osgi.service.component.annotations.ReferenceCardinality;
 import org.osgi.service.component.annotations.ReferencePolicyOption;
@@ -40,13 +34,15 @@ import org.osgi.service.component.annotations.ReferencePolicyOption;
  * Health Check for {@link UiLibraryMinificationService}.
  */
 @SuppressFBWarnings({"RI_REDUNDANT_INTERFACES", "IMC_IMMATURE_CLASS_NO_TOSTRING"})
-@Component
-@HealthCheckService(name = "UI Library Minification Service Health Check",
-                    tags = {"kestros", "ui-libraries"})
-@Async(intervalInSec = 60)
-@ResultTTL(resultCacheTtlInMs = 10000)
-@HealthCheckMBean(name = "UiLibraryMinificationServiceHealthCheck")
-@Sticky(keepNonOkResultsStickyForSec = 10)
+// Not registered: no minifier exists in Kestros yet, so this check would show WARN on every
+// server. Restore these annotations once minifiers work (Kestros CMS card #2460).
+//@Component
+//@HealthCheckService(name = "UI Library Minification Service Health Check",
+//                    tags = {"kestros", "ui-libraries"})
+//@Async(intervalInSec = 60)
+//@ResultTTL(resultCacheTtlInMs = 10000)
+//@HealthCheckMBean(name = "UiLibraryMinificationServiceHealthCheck")
+//@Sticky(keepNonOkResultsStickyForSec = 10)
 public class UiLibraryMinificationServiceHealthCheck extends BaseManagedServiceHealthCheck
     implements HealthCheck {
 

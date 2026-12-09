@@ -21,13 +21,12 @@ package io.kestros.commons.uilibraries.core.healthchecks;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import io.kestros.commons.uilibraries.api.services.UiLibraryMinificationService;
 import org.apache.felix.hc.api.HealthCheck;
-import org.apache.felix.hc.api.Result;
+import org.apache.sling.testing.mock.osgi.NoScrMetadataException;
 import org.apache.sling.testing.mock.sling.junit.SlingContext;
 import org.junit.Before;
 import org.junit.Ignore;
@@ -49,29 +48,22 @@ public class UiLibraryMinificationServiceHealthCheckTest {
   @Before
   public void setUp() throws Exception {
     service = mock(UiLibraryMinificationService.class);
-    when(service.getDisplayName()).thenReturn("UI Library Minification Service");
     healthCheck = new UiLibraryMinificationServiceHealthCheck();
   }
 
+  // Kept off until minifiers work (Kestros CMS card #2460): with @Component commented out
+  // there is no DS metadata, so the check cannot register.
   @Test
-  public void testIsRegisteredHealthCheckAndOkWhenServiceIsBound() {
+  public void testIsNotRegisteredHealthCheck() {
     context.registerService(UiLibraryMinificationService.class, service);
-    context.registerInjectActivateService(healthCheck);
+    try {
+      context.registerInjectActivateService(healthCheck);
+      fail("Expected no DS metadata while the minification health check is off (#2460).");
+    } catch (NoScrMetadataException expected) {
+      // Not a registered component.
+    }
 
-    HealthCheck[] registered = context.getServices(HealthCheck.class, HC_FILTER);
-    assertEquals(1, registered.length);
-    assertSame(healthCheck, registered[0]);
-    assertSame(service, healthCheck.getManagedService());
-    assertEquals(Result.Status.OK, healthCheck.execute().getStatus());
-  }
-
-  @Test
-  public void testIsRegisteredHealthCheckAndCriticalWhenServiceIsNotBound() {
-    context.registerInjectActivateService(healthCheck);
-
-    assertEquals(1, context.getServices(HealthCheck.class, HC_FILTER).length);
-    assertNull(healthCheck.getManagedService());
-    assertEquals(Result.Status.CRITICAL, healthCheck.execute().getStatus());
+    assertEquals(0, context.getServices(HealthCheck.class, HC_FILTER).length);
   }
 
   @Test
