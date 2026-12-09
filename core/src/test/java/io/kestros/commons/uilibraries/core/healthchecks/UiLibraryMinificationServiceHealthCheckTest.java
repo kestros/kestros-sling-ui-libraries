@@ -21,9 +21,12 @@ package io.kestros.commons.uilibraries.core.healthchecks;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
 
 import io.kestros.commons.uilibraries.api.services.UiLibraryMinificationService;
+import org.apache.felix.hc.api.HealthCheck;
+import org.apache.sling.testing.mock.osgi.NoScrMetadataException;
 import org.apache.sling.testing.mock.sling.junit.SlingContext;
 import org.junit.Before;
 import org.junit.Ignore;
@@ -31,6 +34,9 @@ import org.junit.Rule;
 import org.junit.Test;
 
 public class UiLibraryMinificationServiceHealthCheckTest {
+
+  private static final String HC_FILTER
+      = "(hc.name=UI Library Minification Service Health Check)";
 
   @Rule
   public SlingContext context = new SlingContext();
@@ -43,8 +49,21 @@ public class UiLibraryMinificationServiceHealthCheckTest {
   public void setUp() throws Exception {
     service = mock(UiLibraryMinificationService.class);
     healthCheck = new UiLibraryMinificationServiceHealthCheck();
+  }
 
+  // Kept off until minifiers work (Kestros CMS card #2460): with @Component commented out
+  // there is no DS metadata, so the check cannot register.
+  @Test
+  public void testIsNotRegisteredHealthCheck() {
     context.registerService(UiLibraryMinificationService.class, service);
+    try {
+      context.registerInjectActivateService(healthCheck);
+      fail("Expected no DS metadata while the minification health check is off (#2460).");
+    } catch (NoScrMetadataException expected) {
+      // Not a registered component.
+    }
+
+    assertEquals(0, context.getServices(HealthCheck.class, HC_FILTER).length);
   }
 
   @Test
