@@ -33,7 +33,7 @@ import org.osgi.service.component.annotations.ReferencePolicyOption;
  * Health Check for {@link UiLibraryConfigurationService}.
  */
 @SuppressFBWarnings({"RI_REDUNDANT_INTERFACES", "IMC_IMMATURE_CLASS_NO_TOSTRING"})
-//@Component
+// Not registered: no service implements UiLibraryConfigurationService, so it would always fail.
 //@HealthCheckService(name = "UI Library Configuration Service Health Check",
 //                    tags = {"kestros", "ui-libraries"})
 //@Async(intervalInSec = 60)
