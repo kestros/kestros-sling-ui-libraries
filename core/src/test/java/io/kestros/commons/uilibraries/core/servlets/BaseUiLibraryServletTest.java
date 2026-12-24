@@ -19,8 +19,11 @@
 
 package io.kestros.commons.uilibraries.core.servlets;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -120,7 +123,7 @@ public class BaseUiLibraryServletTest {
 
     servlet.doGet(context.request(), context.response());
     assertEquals(200, context.response().getStatus());
-    assertEquals("text/css", context.response().getContentType());
+    assertEquals("text/css;charset=UTF-8", context.response().getContentType());
     assertEquals("css-output", context.response().getOutputAsString());
     verify(uiLibraryCompilationService, times(1)).getUiLibraryOutput(any(), any(), any());
     verify(uiLibraryCacheService, times(1)).cacheUiLibraryScript("/ui-library", "css-output",
@@ -147,7 +150,7 @@ public class BaseUiLibraryServletTest {
 
     servlet.doGet(context.request(), context.response());
     assertEquals(200, context.response().getStatus());
-    assertEquals("text/css", context.response().getContentType());
+    assertEquals("text/css;charset=UTF-8", context.response().getContentType());
     assertEquals("cached-output", context.response().getOutputAsString());
     verify(uiLibraryCompilationService, never()).getUiLibraryOutput(any(), any());
     verify(uiLibraryCacheService, times(1)).getCachedOutput("/ui-library", ScriptTypes.CSS, false, context.resourceResolver());
@@ -176,7 +179,7 @@ public class BaseUiLibraryServletTest {
 
     servlet.doGet(context.request(), context.response());
     assertEquals(200, context.response().getStatus());
-    assertEquals("text/css", context.response().getContentType());
+    assertEquals("text/css;charset=UTF-8", context.response().getContentType());
     assertEquals("cached-minified-output", context.response().getOutputAsString());
     verify(uiLibraryCompilationService, never()).getUiLibraryOutput(any(), any());
     verify(uiLibraryCacheService, times(1)).getCachedOutput("/ui-library", ScriptTypes.CSS, true,
@@ -206,9 +209,76 @@ public class BaseUiLibraryServletTest {
 
     servlet.doGet(context.request(), context.response());
     assertEquals(400, context.response().getStatus());
-    assertEquals("text/plain", context.response().getContentType());
+    assertEquals("text/plain;charset=UTF-8", context.response().getContentType());
     assertEquals("", context.response().getOutputAsString());
     verify(uiLibraryCompilationService, times(1)).getUiLibraryOutput(any(), any(), any());
+  }
+
+  @Test
+  public void testDoGetWritesCompiledScriptAsUtf8() throws Exception {
+    final String script = "content: \"\u00e9 \u2192 \u200b\"";
+    properties.put("jcr:primaryType", "kes:UiLibrary");
+    resource = context.create().resource("/ui-library", properties);
+    cssFolderProperties.put("include", new String[]{"file-1.css"});
+    context.create().resource("/ui-library/css", cssFolderProperties);
+    context.create().resource("/ui-library/css/file-1.css", fileProperties);
+    cssFileProperties.put("jcr:data", new ByteArrayInputStream(script.getBytes(UTF_8)));
+    context.create().resource("/ui-library/css/file-1.css/jcr:content", cssFileProperties);
+    context.request().setResource(resource);
+
+    when(uiLibraryRetrievalService.getUiLibrary("/ui-library",
+        context.resourceResolver())).thenReturn(resource.adaptTo(UiLibraryResource.class));
+
+    context.registerService(UiLibraryRetrievalService.class, uiLibraryRetrievalService);
+    context.registerInjectActivateService(cssCompilerService);
+    context.registerInjectActivateService(uiLibraryCompilationService);
+    context.registerInjectActivateService(servlet);
+
+    servlet.doGet(context.request(), context.response());
+
+    assertEquals(200, context.response().getStatus());
+    assertEquals("text/css;charset=UTF-8", context.response().getContentType());
+    assertArrayEquals(script.getBytes(UTF_8), context.response().getOutput());
+  }
+
+  @Test
+  public void testDoGetWritesCachedJavaScriptAsUtf8() throws Exception {
+    final String script = "var text = '\u00e9 \u2192 \u200b';";
+    resource = context.create().resource("/ui-library", "jcr:primaryType", "kes:UiLibrary");
+    context.request().setResource(resource);
+
+    when(uiLibraryCacheService.getCachedOutput("/ui-library", ScriptTypes.JAVASCRIPT, false,
+        context.resourceResolver())).thenReturn(script);
+    context.registerService(UiLibraryCacheService.class, uiLibraryCacheService);
+    final UiLibraryJavaScriptServlet javaScriptServlet = new UiLibraryJavaScriptServlet();
+    context.registerInjectActivateService(javaScriptServlet);
+
+    javaScriptServlet.doGet(context.request(), context.response());
+
+    assertEquals(200, context.response().getStatus());
+    assertEquals("application/javascript;charset=UTF-8", context.response().getContentType());
+    assertArrayEquals(script.getBytes(UTF_8), context.response().getOutput());
+  }
+
+  @Test
+  public void testDoGetWhenCompilerReturnsAnErrorPage() throws Exception {
+    properties.put("jcr:primaryType", "kes:UiLibrary");
+    resource = context.create().resource("/ui-library", properties);
+    context.request().setResource(resource);
+
+    when(uiLibraryRetrievalService.getUiLibrary("/ui-library",
+        context.resourceResolver())).thenReturn(resource.adaptTo(UiLibraryResource.class));
+    context.registerService(UiLibraryRetrievalService.class, uiLibraryRetrievalService);
+    context.registerInjectActivateService(uiLibraryCompilationService);
+    context.registerInjectActivateService(servlet);
+    doReturn("<h1>Error</h1>").when(uiLibraryCompilationService).getUiLibraryOutput(any(), any(),
+        any());
+
+    servlet.doGet(context.request(), context.response());
+
+    assertEquals(500, context.response().getStatus());
+    assertEquals("text/css;charset=UTF-8", context.response().getContentType());
+    assertEquals("<h1>Error</h1>", context.response().getOutputAsString());
   }
 
   @Test

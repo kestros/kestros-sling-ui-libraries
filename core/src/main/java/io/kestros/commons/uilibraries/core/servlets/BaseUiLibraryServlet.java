@@ -19,6 +19,8 @@
 
 package io.kestros.commons.uilibraries.core.servlets;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import io.kestros.commons.osgiserviceutils.exceptions.CacheBuilderException;
 import io.kestros.commons.osgiserviceutils.exceptions.CacheRetrievalException;
 import io.kestros.commons.uilibraries.api.models.FrontendLibrary;
@@ -142,6 +144,7 @@ public abstract class BaseUiLibraryServlet extends SlingSafeMethodsServlet {
       }
     }
     response.setStatus(SlingHttpServletResponse.SC_BAD_REQUEST);
+    response.setCharacterEncoding(UTF_8.name());
     response.setContentType("text/plain");
   }
 
@@ -182,8 +185,10 @@ public abstract class BaseUiLibraryServlet extends SlingSafeMethodsServlet {
   void writeResponse(@Nonnull final String output, final int responseStatus,
           @Nonnull final SlingHttpServletResponse response)
           throws IOException {
-    response.getWriter().write(output);
+    // The charset has to be set before getWriter(), which otherwise writes ISO-8859-1.
+    response.setCharacterEncoding(UTF_8.name());
     response.setContentType(getScriptType().getOutputContentType());
+    response.getWriter().write(output);
     if (responseStatus != SlingHttpServletResponse.SC_OK) {
       response.setStatus(responseStatus);
     }
